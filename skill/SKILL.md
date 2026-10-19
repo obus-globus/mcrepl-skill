@@ -13,7 +13,7 @@ Requirements: run the CLI with a JDK (source compilation needs one; `--javac=<pa
 
 ```
 java -jar mcrepl.jar candidates            # list likely Minecraft JVMs (--all for every JVM)
-java -jar mcrepl.jar attach +              # attach/upgrade mcREPL; idempotent
+java -jar mcrepl.jar attach +              # attach mcREPL (or add the agent to a mod-only one); idempotent
 java -jar mcrepl.jar run + Probe.java --mode=client-main --source-namespace=mojmap
 ```
 

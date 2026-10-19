@@ -30,6 +30,14 @@ GUI screens snapshot values when opened; changing options programmatically while
 
 A synchronized submission that exceeds its 120 s deadline after the game thread started it returns HTTP 504 with `executionState=running-result-unknown`. The code may still be running (long resource reloads, world loads). Re-submitting can double-execute. Check state (e.g. `installed`, or a probe snippet) before retrying.
 
+## A newer mcrepl.jar needs a game restart
+
+Once an agent is attached, its classes live in the JVM's system class loader. Attaching a different (newer) `mcrepl.jar` to the same process still runs the first agent's code, so `info` keeps reporting the old `version`. Restart the game to pick up a new release.
+
+## Sinytra Connector packs are Forge/NeoForge
+
+Connector runs Fabric mods on (Neo)Forge by bundling Fabric Loader. mcREPL 0.4.7+ reports these targets as `forge`/`neoforge` with an FML runtime namespace; older agents misdetected them as `fabric` (`fabric-runtime:<ver>:srg`), which broke mapped-source and universal REPLs. Use the namespace for the underlying Forge/NeoForge version (`mojmap` on 1.20.1).
+
 ## GTNH / lwjgl3ify (1.7.10 modernized packs)
 
 - lwjgl3ify redirects mod bytecode from `org.lwjgl` (LWJGL2) to its `org.lwjglx` shims — but **submitted snippet bytecode bypasses that redirect**, so calling LWJGL2-only methods breaks at runtime. Avoid binding against `org.lwjgl` classes in snippets on such packs: use Minecraft's own wrappers, or write raw values directly (e.g. keycode literal `28` for Enter instead of `Keyboard.KEY_RETURN`; GL constants like `GL_DEPTH_TEST = 2929` are stable integers).
