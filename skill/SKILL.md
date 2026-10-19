@@ -1,6 +1,6 @@
 ---
 name: mcrepl
-description: Attach to a running Minecraft Java Edition client or server (1.7.10 through 26.2, Vanilla/Fabric/Legacy Fabric/Forge/NeoForge) and execute Java code inside it using the bundled mcREPL CLI. Use when asked to control, inspect, or debug a live Minecraft instance; run or hot-patch Java snippets in a running game; write universal REPLs that work across many Minecraft versions; install reversible mixin-style hooks into loaded game classes; or build distributable .mcrepl bundles.
+description: Attach to a running Minecraft Java Edition client or server (1.7.10 through 26.3, Vanilla/Fabric/Legacy Fabric/Forge/NeoForge) and execute Java code inside it using the bundled mcREPL CLI. Use when asked to control, inspect, or debug a live Minecraft instance; run or hot-patch Java snippets in a running game; write universal REPLs that work across many Minecraft versions; install reversible mixin-style hooks into loaded game classes; or build distributable .mcrepl bundles.
 ---
 
 # mcREPL
@@ -13,11 +13,13 @@ Requirements: run the CLI with a JDK (source compilation needs one; `--javac=<pa
 
 ```
 java -jar mcrepl.jar candidates            # list likely Minecraft JVMs (--all for every JVM)
-java -jar mcrepl.jar attach +              # attach mcREPL (or add the agent to a mod-only one); idempotent
+java -jar mcrepl.jar attach +              # attach; same version joins, a different version replaces
 java -jar mcrepl.jar run + Probe.java --mode=client-main --source-namespace=mojmap
 ```
 
-`+` resolves to the PID only when exactly one filtered candidate exists; otherwise pass the PID. Every command accepts `help <command>` or `--help`.
+`+` resolves only when exactly one candidate exists (commands other than `attach` first look for a single process with a live mcREPL endpoint); otherwise pass the PID. Every command accepts `help <command>` or `<command> --help`.
+
+Attaching a `mcrepl.jar` of a different version (newer or older) than the one already running replaces the running core: its resident REPLs are uninstalled and their hooks restored, and the attach output and `info` report `replacedCore {previousVersion, removedRepls}`. Re-attaching the same version is harmless.
 
 A one-shot snippet needs no annotations:
 
@@ -33,29 +35,31 @@ public class Probe {
 ```
 
 - Entry is `run()` or `run(java.util.Map<String, Object> context)`. The returned value is reported back as `String.valueOf(result)` — put your findings in the return value; do not rely on stdout.
-- Context keys: `instrumentation`, `activationModes`, `runtime`, `executionMode`, `mixins`.
-- Attached compilation automatically compiles against the target's real game + mod classpath, so you can import installed mod APIs directly. `--classpath=<paths>` adds extra entries (OS path separator).
-- `info <pid|+>` prints the detected version/loader/side/namespace/capabilities as JSON — check it when unsure what you attached to.
+- Context keys: `instrumentation`, `mixins`, `activationModes`, `runtime`, `executionMode`.
+- With the default `--source-namespace=runtime`, compilation uses the target's real game + mod classpath, so you can import installed mod APIs directly. Mapped namespaces (`mojmap`, `yarn`, `mcp`, `feather`) compile against Minecraft classes only. `--classpath=<paths>` adds extra entries (OS path separator) in either case.
+- `info <pid|+>` prints the detected version/loader/side/namespace/capabilities and the core `version` as JSON — check it when unsure what you attached to.
 - Running the JAR with no arguments opens the GUI injector (process picker + drag-drop for `.java`/`.mcrepl`).
 
 ## Choosing --source-namespace
 
-The default `runtime` means "names exactly as they exist in the running JVM" — that is obfuscated names on most production clients, so it only suits JDK-only/reflection snippets or unobfuscated 26.1+ targets. For typed Minecraft calls pick the friendly namespace for the era:
+The default `runtime` means "names exactly as they exist in the running JVM" — that is obfuscated names on most production clients, so it suits JDK-only/reflection snippets, installed mod APIs, and targets whose runtime names already are Mojmap (Forge 1.20.6+, NeoForge 1.20.2+, everything 26.1+). For typed Minecraft calls pick the friendly namespace for the era:
 
 | Target | Namespace |
 |---|---|
 | Anything 1.14.4+ (all loaders) | `mojmap` |
-| 1.7.10–1.14.3 | `feather` (covers all 32 old Vanilla releases) or `mcp` (21 releases; matches old Forge docs/tutorials) |
-| Fabric, if you specifically want Yarn names | `yarn` (required on Fabric 1.14–1.14.3, where Mojmap doesn't exist) |
+| 1.7.10–1.14.3 | `feather` (all 32 old Vanilla releases, also reaches Fabric/Legacy Fabric/Forge) or `mcp` (21 Vanilla releases; Forge through 1.14.3) |
+| Fabric, if you specifically want Yarn names | `yarn` (required on Fabric 1.14–1.14.3, where Mojmap doesn't exist; pinned for 1.21.4) |
 | Legacy Fabric 1.7.10–1.13.2 | `yarn` (Legacy Yarn) |
 
-Add `--minecraft=<exact-version>` when the CLI reports it cannot prove the target's exact version from evidence. Note Feather and Mojmap disagree on package names (e.g. `net.minecraft.client.render` vs `.renderer`) — see the era table in [references/universal-repls.md](references/universal-repls.md).
+`--minecraft=<exact-version>` helps only on Vanilla (and Forge) targets whose version the CLI cannot prove; on Fabric, Legacy Fabric, and NeoForge it can only confirm the loader-reported version. Feather and Mojmap disagree on package names (e.g. `net.minecraft.client.render` vs `.renderer`) — see the era table in [references/universal-repls.md](references/universal-repls.md).
 
 ## Execution modes
 
-- `--mode=async` (default): off-thread.
-- `--mode=client-main` / `--mode=server-main`: synchronized onto that main thread. The lanes are separate; an integrated server in a client process uses the `server-main` lane.
-- Synchronized work has a 120-second deadline. Queued work is cancellable, but once the game thread starts it, a timeout returns HTTP 504 with `executionState=running-result-unknown` — the code may still be running; do not blindly retry.
+- Lane choice: explicit `--mode`, else the entry class's `@dev.mcrepl.api.ReplMode("client-main")` (or `server-main`/`async`), else for `--replace` the installed generation's lane, else `async`. Declare `@ReplMode` on REPLs that need a main thread so `run`, `toggle`, bundles, and GUI drops all pick it up.
+- `async`: off-thread, with no deadline.
+- `client-main` / `server-main`: synchronized onto that main thread. The lanes are separate; an integrated server in a client process uses the `server-main` lane.
+- Synchronized work has a 120-second deadline; the CLI waits for it. Queued work is cancellable, but once the game thread starts it, a timeout returns HTTP 504 with `executionState=running-result-unknown` — the code may still be running; do not blindly retry.
+- At most two executions run or wait at once; a third gets HTTP 503 `execution-busy`. Two never-ending async snippets therefore block every further run, since they hold their slots until they return; `uninstall` and `stop` are admitted separately and stay available.
 
 ## Resident REPLs and lifecycle
 
@@ -67,13 +71,13 @@ A submission becomes *resident* (kept installed, retained classloader) when it i
 
 ## Universal (multi-version) REPLs
 
-One annotated `.java` source graph can be checked and compiled against the whole built-in catalog (214 version/loader combinations, client and server separately) without launching Minecraft, then packaged as a `.mcrepl` bundle that runs anywhere with a JRE:
+One annotated `.java` source graph can be checked and compiled against the whole built-in catalog (218 version/loader combinations, client and server separately: 436 targets) without launching Minecraft, then packaged as a `.mcrepl` bundle that runs anywhere with a JRE:
 
 ```
 java -jar mcrepl.jar check Repl.java --minecraft=1.21.4   # fast single-version loop
 java -jar mcrepl.jar check Repl.java                      # full catalog proof
 java -jar mcrepl.jar build Repl.java                      # writes Repl.mcrepl beside the source
-java -jar mcrepl.jar run + Repl.mcrepl --mode=client-main
+java -jar mcrepl.jar run + Repl.mcrepl                    # lane from @ReplMode
 ```
 
 Read [references/universal-repls.md](references/universal-repls.md) before writing one.
@@ -82,10 +86,10 @@ Read [references/universal-repls.md](references/universal-repls.md) before writi
 
 Read only what the task needs:
 
-- [references/universal-repls.md](references/universal-repls.md) — writing REPLs that target many versions/loaders: `@ReplTarget`, `@SourceMapping`, `@Ver`, the `$suffix` variant convention, era boundaries, the check/build loop.
+- [references/universal-repls.md](references/universal-repls.md) — writing REPLs that target many versions/loaders: `@ReplTarget`, `@SourceMapping`, `@Ver`, `@ReplMode`, the `$suffix` variant convention, era boundaries, the check/build loop.
 - [references/mixins.md](references/mixins.md) — persistent, reversible hooks into loaded game classes: `@Inject`/`@Replace`/`@Redirect`/`@ModifyReturn`, `Mixins.install`, resident lifecycle details, uninstall semantics.
 - [references/projects-and-bundles.md](references/projects-and-bundles.md) — multi-file REPLs (`<entry>/src` + `<entry>/resources` sidecars), the `.mcrepl` bundle format, distribution, `prepare`.
 - [references/mappings.md](references/mappings.md) — the namespace/mapping graph model, provider coverage, cache/offline behavior, diagnosing mapping and identity failures.
-- [references/gotchas.md](references/gotchas.md) — runtime footguns: reflection strings, retransformation limits, loader event buses, GTNH/lwjgl3ify, server authority. Skim this before writing anything nontrivial.
+- [references/gotchas.md](references/gotchas.md) — runtime footguns: reflection strings, retransformation limits, loader event buses, GTNH/lwjgl3ify, server authority, upgrading the attached JAR. Skim this before writing anything nontrivial.
 - [examples/EnableFlight.java](examples/EnableFlight.java) — complete minimal universal REPL (three `@Ver` era branches).
 - [examples/Fullbright.java](examples/Fullbright.java) — complete mixin REPL (per-era `@Redirect`/`@ModifyReturn` hook classes).

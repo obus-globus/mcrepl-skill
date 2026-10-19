@@ -30,9 +30,11 @@ GUI screens snapshot values when opened; changing options programmatically while
 
 A synchronized submission that exceeds its 120 s deadline after the game thread started it returns HTTP 504 with `executionState=running-result-unknown`. The code may still be running (long resource reloads, world loads). Re-submitting can double-execute. Check state (e.g. `installed`, or a probe snippet) before retrying.
 
-## A newer mcrepl.jar needs a game restart
+## Attaching a different mcrepl.jar replaces the running core
 
-Once an agent is attached, its classes live in the JVM's system class loader. Attaching a different (newer) `mcrepl.jar` to the same process still runs the first agent's code, so `info` keeps reporting the old `version`. Restart the game to pick up a new release.
+Since 0.4.8, `attach` with a different version (newer or older) than the core already in the game — agent- or mod-started, even 0.4.7 or earlier — replaces it without a restart. The old core is stopped first, which **uninstalls all its resident REPLs** (hooks restored, `uninstall` cleanup run); the attach output and `info` list them under `replacedCore.removedRepls`. Re-run any you still need. Re-attaching the same version only joins. A submission that needs a capability the target lacks can trigger this replacement automatically; the CLI warns which REPLs it removes.
+
+A 0.4.8+ CLI keeps discovery records in `<tmpdir>/mcrepl-<user>`, so it cannot reach a never-attached mod-only target running ≤0.4.7 (`info`/`run` time out waiting for its discovery file); `attach <pid>` works and upgrades it.
 
 ## Sinytra Connector packs are Forge/NeoForge
 

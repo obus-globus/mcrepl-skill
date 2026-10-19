@@ -15,7 +15,7 @@ Discovery rules: deterministic traversal; symlinks not followed; duplicate norma
 
 - The entry file alone owns `@ReplTarget` and `@SourceMapping`; `@Ver` works in every file and may select whole top-level types (a helper class can exist only for some targets; empty compilation units are discarded).
 - The chosen mapping namespace and Java release apply to the entire graph per target.
-- Submitted classes are forbidden inside JDK, Minecraft, loader, and mcREPL packages — use your own package.
+- Submitted classes are forbidden inside JDK (`java`, `javax`, `jdk`, `sun`, `com.sun`), Minecraft (`net.minecraft`, `com.mojang`), Fabric/Forge (`net.fabricmc`, `net.minecraftforge`, `cpw.mods.fml`), and mcREPL (`dev.mcrepl`) packages — use your own package.
 
 Resources are opaque: never remapped or preprocessed, included in **every** target variant. At runtime they are served by the retained submission classloader (`getResource`, `getResources`, `getResourceAsStream`). Carrying a resource does **not** register it with Minecraft's resource manager — a payload needing that must adapt it itself. Era-specific resources use distinct paths, with specialized Java picking the right path.
 
@@ -26,19 +26,20 @@ Resources are opaque: never remapped or preprocessed, included in **every** targ
 Running a bundle:
 
 ```
-java -jar mcrepl.jar run <pid|+> Repl.mcrepl --mode=client-main
+java -jar mcrepl.jar run <pid|+> Repl.mcrepl          # lane: --mode, else the entry class's @ReplMode, else async
 ```
 
 - Selection at run time uses only facts the game reports: exact version, loader family, side, runtime namespace, Java feature. No JDK, no mappings, no network needed — bundle execution is fully JRE-safe, so `.mcrepl` + `mcrepl.jar` is the complete distribution to another machine.
-- `uninstall` and `toggle` accept the same bundle path. Dropping files on the GUI (`java -jar mcrepl.jar` with no args) has click-like semantics: a new identity installs, a changed payload of the same identity updates, dropping the identical installed payload toggles it off.
+- `run` on a bundle accepts only `--mode` and `--replace`; source options such as `--source-namespace` or `--minecraft` are rejected.
+- `uninstall` and `toggle` accept the same bundle path. Dropping files on the GUI (`java -jar mcrepl.jar` with no args) has click-like semantics: a new identity installs, a changed payload of the same identity updates, dropping the identical installed payload toggles it off. Drops have no `--mode`: they use `@ReplMode`, else a replaced generation's lane, else async.
 - Bundle execution waits up to 30 seconds for an attached JVM that is recognizably still starting; a timeout reports `target-not-ready` plus the last observed identity.
 
 ## prepare — compile without executing
 
 ```
-java -jar mcrepl.jar prepare <pid|+> Src.java --out=submission.zip [same options as run]
+java -jar mcrepl.jar prepare <pid|+> Src.java --out=submission.zip [source options as for run]
 ```
 
-Compiles and remaps for the attached target but sends nothing — the principal debugging/reproducibility command when you want to inspect what would be submitted (includes the preparation report; no downloaded mappings or Minecraft classes).
+Compiles and remaps for the attached target but sends nothing — the principal debugging/reproducibility command when you want to inspect what would be submitted. The archive holds only your compiled classes and resources; the preparation report (including the mapping profile) is printed as JSON. It still needs the attached target for identity.
 
 For low-level precompiled work, `exec`/`exec-client`/`exec-server <pid|+> <class-or-archive> <binary-name> [method]` submit a raw `.class` or submission archive and allow a non-`run` entry method name.
