@@ -15,7 +15,7 @@ Preparation picks a deterministic shortest path, e.g. `MCP → SRG → official`
 | Vanilla 1.14.4+ | dynamic official Mojmap provider (any exact manifest version publishing side mappings) |
 | Vanilla 1.7.10–1.14.3 | all 32 releases pinned: all have Feather profiles, 21 also MCP |
 | Fabric | all 48 releases; Yarn required 1.14–1.14.3, Mojmap from 1.14.4, Yarn additionally pinned for 1.21.4; no Yarn profile for 26.1+ (Mojmap is their friendly default) |
-| Legacy Fabric 1.7.10–1.13.2 | all 16 releases, pinned Legacy Yarn/Intermediary; compile classpath adds the official libraries, so Mojang metadata/libraries must be downloaded or cached |
+| Legacy Fabric 1.7.10–1.13.2 | all 16 releases, pinned Legacy Yarn/Intermediary; compile classpath adds the official libraries, so Mojang metadata/libraries must be downloaded or cached. When Legacy Fabric's Maven is unreachable, Intermediary falls back to the pinned upstream Tiny file on GitHub (enough for `feather`/`mcp`/`mojmap` sources targeting Legacy Fabric); Legacy Yarn has no fallback |
 | Forge | all 55 releases: MCP through 1.14.3 (classic/compressed SRG, TSRG1), Mojmap only from 1.14.4 (TSRG1 to 1.16.5, official TSRG2 1.17.1–1.20.4, identity from 1.20.6) |
 | NeoForge | all 23 releases, Mojmap; 1.20.1 maps through its checksum-pinned MCPConfig and accepts any 1.20.1 Loader build |
 
