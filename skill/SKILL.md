@@ -36,7 +36,7 @@ public class Probe {
 
 - Entry is `run()` or `run(java.util.Map<String, Object> context)`. The returned value is reported back as `String.valueOf(result)` — put your findings in the return value; do not rely on stdout.
 - Context keys: `instrumentation`, `mixins`, `activationModes`, `runtime`, `executionMode`.
-- With the default `--source-namespace=runtime`, compilation uses the target's real game + mod classpath, so you can import installed mod APIs directly. Mapped namespaces (`mojmap`, `yarn`, `mcp`, `feather`) compile against Minecraft classes only. `--classpath=<paths>` adds extra entries (OS path separator) in either case.
+- With the default `--source-namespace=runtime`, compilation uses the target's real game + mod classpath, so you can import installed mod APIs directly (jar-in-jar contents excepted). Mapped namespaces (`mojmap`, `yarn`, `mcp`, `feather`) compile against Minecraft classes only. `--classpath=<paths>` adds extra entries (OS path separator) in either case.
 - `info <pid|+>` prints the detected version/loader/side/namespace/capabilities and the core `version` as JSON — check it when unsure what you attached to.
 - Running the JAR with no arguments opens the GUI injector (process picker + drag-drop for `.java`/`.mcrepl`).
 

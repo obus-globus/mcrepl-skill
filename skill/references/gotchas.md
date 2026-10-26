@@ -34,11 +34,15 @@ A synchronized submission that exceeds its 120 s deadline after the game thread 
 
 Since 0.4.8, `attach` with a different version (newer or older) than the core already in the game — agent- or mod-started, even 0.4.7 or earlier — replaces it without a restart. The old core is stopped first, which **uninstalls all its resident REPLs** (hooks restored, `uninstall` cleanup run); the attach output and `info` list them under `replacedCore.removedRepls`. Re-run any you still need. Re-attaching the same version only joins. A submission that needs a capability the target lacks can trigger this replacement automatically; the CLI warns which REPLs it removes.
 
+Since 0.4.9, `attach` hands the game an immutable copy of the jar from the per-user cache (the attach output prints `copy=`), so replacing or rebuilding `mcrepl.jar` while a game runs is safe. A core attached by 0.4.8 or earlier keeps reading the original file: overwriting it in place makes that core's later stop or replacement fail (`IllegalAccessError` in the game log, core stuck in `stopping`) until the game restarts. Only replace such a jar while its game is closed.
+
 A 0.4.8+ CLI keeps discovery records in `<tmpdir>/mcrepl-<user>`, so it cannot reach a never-attached mod-only target running ≤0.4.7 (`info`/`run` time out waiting for its discovery file); `attach <pid>` works and upgrades it.
 
 ## Sinytra Connector packs are Forge/NeoForge
 
 Connector runs Fabric mods on (Neo)Forge by bundling Fabric Loader. mcREPL 0.4.7+ reports these targets as `forge`/`neoforge` with an FML runtime namespace; older agents misdetected them as `fabric` (`fabric-runtime:<ver>:srg`), which broke mapped-source and universal REPLs. Use the namespace for the underlying Forge/NeoForge version (`mojmap` on 1.20.1).
+
+Modern Forge/NeoForge load Minecraft and mods through securejarhandler `union:` filesystems. Before 0.4.9 the agent reported those as unusable, so a `--source-namespace=runtime` compile saw only plain libraries — not even `net.minecraft` or `net.minecraftforge.fml`. 0.4.9 resolves each union to its jar on disk, so Forge, mod, and (on Connector packs) Fabric Loader APIs compile directly. Jar-in-jar contents (`META-INF/jarjar/…`, e.g. Fabric API's individual modules) remain unavailable; extract them and pass them with `--classpath` if you need them.
 
 ## GTNH / lwjgl3ify (1.7.10 modernized packs)
 
