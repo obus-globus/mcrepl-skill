@@ -1,0 +1,26 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check that the tag matches the bundled mcREPL version
+        shell: pwsh
+        run: |
+          $version = (Select-String -Path scripts/build.ps1 -Pattern '\$Version = "(.+)"').Matches[0].Groups[1].Value
+          if ("v$version" -ne $env:GITHUB_REF_NAME) { throw "tag $env:GITHUB_REF_NAME does not match mcREPL $version" }
+      - name: Build the skill package
+        shell: pwsh
+        run: ./scripts/build.ps1
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/mcrepl.skill --title "mcREPL skill ${GITHUB_REF_NAME#v}" --generate-notes
