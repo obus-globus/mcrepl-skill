@@ -4,7 +4,7 @@
 param(
     [string] $Version = "0.4.10",
     # SHA-256 of that release's mcrepl.jar. Update it together with $Version.
-    [string] $JarSha256 = ""
+    [string] $JarSha256 = "6fd11b49699cb0c08ce0a82f915c9c9cc0d7e9e0d2f02f8f9f1640bf80ee878a"
 )
 
 $ErrorActionPreference = "Stop"
