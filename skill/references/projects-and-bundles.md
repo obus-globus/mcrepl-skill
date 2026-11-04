@@ -15,7 +15,7 @@ Discovery rules: deterministic traversal; symlinks not followed; duplicate norma
 
 - The entry file alone owns `@ReplTarget` and `@SourceMapping`; `@Ver` works in every file and may select whole top-level types (a helper class can exist only for some targets; empty compilation units are discarded).
 - The chosen mapping namespace and Java release apply to the entire graph per target.
-- Submitted classes are forbidden inside JDK (`java`, `javax`, `jdk`, `sun`, `com.sun`), Minecraft (`net.minecraft`, `com.mojang`), loader (`net.fabricmc`, `net.minecraftforge`, `net.neoforged`, `cpw.mods.fml`), and mcREPL (`dev.mcrepl`) packages — use your own package.
+- Submitted classes live in your own package; the JDK (`java`, `javax`, `jdk`, `sun`, `com.sun`), Minecraft (`net.minecraft`, `com.mojang`), loader (`net.fabricmc`, `net.minecraftforge`, `net.neoforged`, `cpw.mods.fml`), and mcREPL (`dev.mcrepl`) packages are reserved.
 
 Resources are opaque: carried byte-for-byte without remapping or preprocessing, and included in every target variant. At runtime they are served by the retained submission classloader (`getResource`, `getResources`, `getResourceAsStream`). Carrying a resource leaves Minecraft's resource manager untouched — a payload that needs it registered adapts it itself. Era-specific resources use distinct paths, with specialized Java picking the right path.
 

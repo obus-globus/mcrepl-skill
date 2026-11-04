@@ -7,11 +7,11 @@ An agent skill that teaches Claude to use [mcREPL](https://github.com/obus-globu
 - `skill/` is the skill: `SKILL.md`, `references/*.md` and `examples/*.java`.
 - `skill/mcrepl.jar` and `skill/licenses/` are produced by the build script and stay out of git.
 - `scripts/build.ps1` downloads a pinned mcREPL release and packages the skill.
-- `dist/mcrepl.skill` is the packaged skill, ready to install.
+- `dist/mcrepl.skill` is the packaged skill the build writes.
 
 ## Install
 
-Either install the `dist/mcrepl.skill` package, or run the build script and use the `skill/` folder directly as a skill directory named `mcrepl`, for example `~/.claude/skills/mcrepl`.
+Run the build script first; it fills `skill/` and writes `dist/mcrepl.skill`. Then either install the `dist/mcrepl.skill` package, or use the `skill/` folder directly as a skill directory named `mcrepl`, for example `~/.claude/skills/mcrepl`.
 
 ## Build
 

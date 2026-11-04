@@ -11,6 +11,8 @@ Requirements: run the CLI with a JDK (source compilation needs one; `--javac=<pa
 
 ## Quick start: run code in a running game
 
+The jar lives in this skill directory; invoke it by its absolute path. The commands below abbreviate that to `java -jar mcrepl.jar`.
+
 ```
 java -jar mcrepl.jar candidates            # list likely Minecraft JVMs (--all for every JVM)
 java -jar mcrepl.jar attach +              # attach; same version joins, a different version replaces
@@ -38,7 +40,7 @@ public class Probe {
 
 - Entry is `run()` or `run(java.util.Map<String, Object> context)`. The returned value is reported back as `String.valueOf(result)` — put your findings in the return value; that is what the CLI reports.
 - Context keys: `instrumentation`, `mixins`, `activationModes`, `runtime`, `executionMode`.
-- With the default `--source-namespace=runtime`, compilation uses the target's real game + mod classpath, so you can import installed mod APIs directly (jar-in-jar contents excepted). Mapped namespaces (`mojmap`, `yarn`, `mcp`, `feather`) compile against Minecraft classes only. `--classpath=<paths>` adds extra entries (OS path separator) in either case.
+- With the default `--source-namespace=runtime`, compilation uses the target's real game + mod classpath, so you can import installed mod APIs directly. Mapped namespaces (`mojmap`, `yarn`, `mcp`, `feather`) compile against Minecraft classes only. `--classpath=<paths>` adds extra entries (OS path separator) in either case.
 - `info <pid|+>` prints the detected version/loader/side/namespace/capabilities and the core `version` as JSON — check it when unsure what you attached to.
 - Running the JAR with no arguments opens the GUI injector (process picker + drag-drop for `.java`/`.mcrepl`).
 
@@ -93,6 +95,6 @@ Read only what the task needs:
 - [references/mixins.md](references/mixins.md) — persistent, reversible hooks into loaded game classes: `@Inject`/`@Replace`/`@Redirect`/`@ModifyReturn`, `Mixins.install`, resident lifecycle details, uninstall semantics.
 - [references/projects-and-bundles.md](references/projects-and-bundles.md) — multi-file REPLs (`<entry>/src` + `<entry>/resources` sidecars), the `.mcrepl` bundle format, distribution, `prepare`.
 - [references/mappings.md](references/mappings.md) — the namespace/mapping graph model, provider coverage, cache/offline behavior, diagnosing mapping and identity failures.
-- [references/gotchas.md](references/gotchas.md) — runtime footguns: reflection strings, retransformation limits, loader event buses, GTNH/lwjgl3ify, server authority, upgrading the attached JAR. Read this before writing anything nontrivial.
+- [references/gotchas.md](references/gotchas.md) — runtime behavior: reflection strings, retransformation scope, loader event buses, GTNH/lwjgl3ify, server authority, upgrading the attached JAR. Read this before writing anything nontrivial.
 - [examples/EnableFlight.java](examples/EnableFlight.java) — complete minimal universal REPL (three `@Ver` era branches).
 - [examples/Fullbright.java](examples/Fullbright.java) — complete mixin REPL (per-era `@Redirect`/`@ModifyReturn` hook classes).

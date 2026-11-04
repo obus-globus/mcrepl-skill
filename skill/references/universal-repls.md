@@ -18,7 +18,7 @@ A universal REPL is one maintained `.java` source graph, specialized and compile
 
 The catalog expands this to exact `(version, loader, side, runtime-namespace)` tuples; only pairs the catalog contains are selected (e.g. Legacy Fabric stops at 1.13.2). Unknown loader or side names are rejected, and a declaration that selects no catalog target is an error.
 
-**`@SourceMapping`** — repeatable (or an explicit `@SourceMappings({...})` container), entry class only. Attributes: `value` (namespace), `versions` (default `"[,]"`, open bounds allowed), `loaders`, `sides`. Per exact target: two matches = error, one match wins, no match falls back to `defaultMapping`, neither = error. One namespace applies to the whole specialized graph for a target — members cannot mix namespaces.
+**`@SourceMapping`** — repeatable (or an explicit `@SourceMappings({...})` container), entry class only. Attributes: `value` (namespace), `versions` (default `"[,]"`, open bounds allowed), `loaders`, `sides`. Per exact target: two matches = error, one match wins, no match falls back to `defaultMapping`, neither = error. One namespace applies to the whole specialized graph for a target, every member included.
 
 **`@ReplMode("client-main")`** — entry class; `server-main` and `async` are the other values. Declare it on every REPL that touches game state. It is not stripped (CLASS retention), so `run`, `toggle`, bundles, and GUI drops all run the REPL on the declared thread; `--mode` on a single command overrides it for that run.
 
@@ -36,7 +36,7 @@ Java forbids duplicate signatures in one file, so same-name era variants use a s
 // call sites always use the logical name:  fly();
 ```
 
-Rewriting is declaration-only. Two retained members that normalize to the same signature = error. Variants need not cover every target — a helper used only by another conditional member is fine. The same convention applies to `@Ver`-selected nested classes (e.g. per-era `@Mixin` definition classes `RenderHook$feather1710`, `RenderHook$mojmapModern` all install as `RenderHook.class` — see examples/Fullbright.java).
+Rewriting is declaration-only. Two retained members that normalize to the same signature = error. Variants need not cover every target — a helper used only by another conditional member is fine. The same convention applies to `@Ver`-selected nested classes (e.g. per-era `@Mixin` definition classes `LightmapHook$classicalPixels`, `LightmapHook$nativePixelsMojmap` all install as `LightmapHook.class` — see examples/Fullbright.java).
 
 ## Import restrictions (universal frontend only)
 
@@ -62,7 +62,7 @@ java -jar mcrepl.jar run <pid|+> Repl.mcrepl              # runs on the thread @
 - **The remapper translates obfuscation, not API changes.** A renamed method, moved class, or changed signature needs separate `@Ver` branches even under one mapping. E.g. Feather-era `net.minecraft.client.render.*` vs Mojmap `net.minecraft.client.renderer.*`; `player.abilities.canFly` (≤1.14.3) → `abilities.mayfly` (1.14.4–1.16.5) → `getAbilities().mayfly` (1.17+).
 - **Java baselines per target** (language level is capped to this; code in members covering old targets must be Java 8-compatible): through 1.16.x → 8; 1.17.x → 16; 1.18–1.20.4 → 17; 1.20.5–1.21.x → 21; 26.x → 25. The catalog, not this table, is authoritative.
 - **26.1+ is unobfuscated** — it ships Mojmap names, so `mojmap` is an identity mapping there and `runtime` source also sees friendly names.
-- Universal compile classpaths expose **Minecraft classes only** — Fabric API, loader dev artifacts, and installed mods are not automatic compile dependencies. This also holds when an annotated source is run against a live process, because it compiles in its mapped namespace; only plain `--source-namespace=runtime` sources see the target's mods. Forge compile inputs are unpatched: Forge-*added* Minecraft members are not available.
+- Universal compile classpaths expose **Minecraft classes only**. This also holds when an annotated source is run against a live process, because it compiles in its mapped namespace; plain `--source-namespace=runtime` sources see the target's mods. Forge compile inputs are the unpatched Minecraft classes.
 
 ## Diagnostics
 

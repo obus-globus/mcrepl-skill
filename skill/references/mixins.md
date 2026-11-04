@@ -27,19 +27,17 @@ Handler rules:
 
 ## Operations
 
-- **`@Inject(method, at, [staticTarget])`** — adds an exact static `void` handler at `@At("HEAD")` or at every normal `@At("TAIL")` of a **`void`** instance or static method (value-returning methods: use `@ModifyReturn`). No cancellation, no CallbackInfo object. Handler exceptions are swallowed (no-op).
+- **`@Inject(method, at, [staticTarget])`** — adds an exact static `void` handler at `@At("HEAD")` or at every normal `@At("TAIL")` of a **`void`** instance or static method (value-returning methods: use `@ModifyReturn`). The target method continues after the handler. Handler exceptions are swallowed (no-op).
 - **`@Replace(method)`** — replaces the entire method body. Handler takes receiver + args, returns the target's exact result type (`void` target → `void` handler). Constructors and `<clinit>` are not replaceable. Handler exceptions propagate.
 - **`@ModifyReturn(method)`** — filters every normal non-void return. Handler signature: `(originalResult, receiver, args...) → replacement`. On handler failure the original result is kept. For `void` methods use `@Inject(TAIL)`.
 - **`@Redirect(method, descriptor, at, [staticTarget])`** — replaces one selected operation *inside* a method. `descriptor` is the source-namespace JVM descriptor of the **enclosing** target method (e.g. `"(F)V"`). `@At` selects the operation:
   - `value`: `"INVOKE"` (handler = invoked receiver if instance + invocation args → invocation result), `"FIELD_GET"` (owner → field value), `"FIELD_SET"` (owner + new value → void), or `"NEW"` (constructor args → constructed object; only canonical paired `NEW`/`DUP`/`<init>` flows).
-  - `owner` = class literal, `name` = method/field name, and **either** `ordinal = <0-based occurrence>` **or** `all = true` — one is mandatory; implicit first-match is forbidden.
+  - `owner` = class literal, `name` = method/field name, and exactly one of `ordinal = <0-based occurrence>` or `all = true`.
   - The operation descriptor and staticness are inferred from the handler. Redirect failures propagate; there is no fallback to the original operation.
 
 Failure reports name the installation identity and hook signature. A call site whose installation is gone (e.g. a frame still running during uninstall) skips an inject, keeps the original value for `@ModifyReturn`, and throws for `@Replace`/`@Redirect`.
 
-Not yet implemented: `@ModifyArg`, `@ModifyConstant`, `@Inject` before/after a selected operation or into constructors, automatic access adaptation to non-public members. Omitted by design: `@Shadow`, `@Unique`, cancellable callbacks, local-variable capture, configs/refmaps/priorities, raw `byte[]` transformers.
-
-Standard workarounds: cancellation → `@Replace` with a conditional body. Extra state on game objects → schema changes are impossible, so use a payload-owned **subclass** of the game type and `@Redirect` the `NEW`/factory site to construct it (fields stay ordinary, calls stay virtual), or an external `WeakHashMap` keyed by the game object.
+Standard patterns: cancellation → `@Replace` with a conditional body. Extra state on game objects → retransformation keeps the class schema, so use a payload-owned **subclass** of the game type and `@Redirect` the `NEW`/factory site to construct it (fields stay ordinary, calls stay virtual), or an external `WeakHashMap` keyed by the game object.
 
 ## Install transaction
 
