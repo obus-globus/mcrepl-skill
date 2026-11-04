@@ -20,7 +20,7 @@ The catalog expands this to exact `(version, loader, side, runtime-namespace)` t
 
 **`@SourceMapping`** — repeatable (or an explicit `@SourceMappings({...})` container), entry class only. Attributes: `value` (namespace), `versions` (default `"[,]"`, open bounds allowed), `loaders`, `sides`. Per exact target: two matches = error, one match wins, no match falls back to `defaultMapping`, neither = error. One namespace applies to the whole specialized graph for a target — members cannot mix namespaces.
 
-**`@ReplMode("client-main")`** — optional, entry class. Not stripped (CLASS retention): `run`, `toggle`, bundles, and GUI drops use it as the lane when no `--mode` is given. Client-only REPLs should declare it.
+**`@ReplMode("client-main")`** — entry class; `server-main` and `async` are the other values. Declare it on every REPL that touches game state. It is not stripped (CLASS retention), so `run`, `toggle`, bundles, and GUI drops all run the REPL on the declared thread; `--mode` on a single command overrides it for that run.
 
 **`@Ver`** — on fields, methods, constructors, and type declarations (including top-level sidecar types; Java forbids annotations on initializer blocks). Attributes: `value` or `versions` (range), `loaders`, `sides`; open bounds fine. Non-matching members are removed for that target, matching ones retained with the annotation stripped.
 
@@ -48,7 +48,7 @@ Before specialization, explicit imports are inlined as qualified names and remov
 java -jar mcrepl.jar check Repl.java --minecraft=1.21.4   # one version, all its loaders — fast boundary loop
 java -jar mcrepl.jar check Repl.java                      # full catalog: specialize + compile + dry-remap everything
 java -jar mcrepl.jar build Repl.java                      # same proof + write .mcrepl beside the source
-java -jar mcrepl.jar run <pid|+> Repl.mcrepl              # lane from @ReplMode, or pass --mode
+java -jar mcrepl.jar run <pid|+> Repl.mcrepl              # runs on the thread @ReplMode declares
 ```
 
 - `check`/`build` never launch Minecraft. They take no `--source-namespace` (the annotations choose it), and a `runtime` mapping is rejected because it is attached-only. Only `check` accepts `--minecraft`; `build` accepts `--out`.

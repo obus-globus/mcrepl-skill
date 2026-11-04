@@ -14,18 +14,20 @@ Requirements: run the CLI with a JDK (source compilation needs one; `--javac=<pa
 ```
 java -jar mcrepl.jar candidates            # list likely Minecraft JVMs (--all for every JVM)
 java -jar mcrepl.jar attach +              # attach; same version joins, a different version replaces
-java -jar mcrepl.jar run + Probe.java --mode=client-main --source-namespace=mojmap
+java -jar mcrepl.jar run + Probe.java --source-namespace=mojmap
 ```
 
 `+` resolves only when exactly one candidate exists (commands other than `attach` first look for a single process with a live mcREPL endpoint); otherwise pass the PID. Every command accepts `help <command>` or `<command> --help`.
 
 Attaching a `mcrepl.jar` of a different version (newer or older) than the one already running replaces the running core: its resident REPLs are uninstalled and their hooks restored, and the attach output and `info` report `replacedCore {previousVersion, removedRepls}`. Re-attaching the same version is harmless.
 
-A one-shot snippet needs no annotations:
+A one-shot snippet needs no mapping annotations; `@ReplMode` names the thread it runs on:
 
 ```java
+import dev.mcrepl.api.ReplMode;
 import net.minecraft.client.Minecraft;
 
+@ReplMode("client-main")
 public class Probe {
     public static Object run() {
         Minecraft mc = Minecraft.getInstance();
@@ -55,9 +57,10 @@ The default `runtime` means "names exactly as they exist in the running JVM" —
 
 ## Execution modes
 
-- Lane choice: explicit `--mode`, else the entry class's `@dev.mcrepl.api.ReplMode("client-main")` (or `server-main`/`async`), else for `--replace` the installed generation's lane, else `async`. Declare `@ReplMode` on REPLs that need a main thread so `run`, `toggle`, bundles, and GUI drops all pick it up.
+- Declare the thread on the entry class with `@dev.mcrepl.api.ReplMode("client-main")` (or `server-main`/`async`) whenever the code touches game state. The annotation stays in the compiled class, so `run`, `toggle`, `.mcrepl` bundles, and GUI drops all run the REPL on that thread. Without it, `run --replace` keeps the installed generation's mode and everything else runs `async`.
+- `--mode=<mode>` on a single command overrides the annotation for that run — handy for a throwaway probe or for trying a REPL on another thread once.
 - `async`: off-thread, with no deadline.
-- `client-main` / `server-main`: synchronized onto that main thread. The lanes are separate; an integrated server in a client process uses the `server-main` lane.
+- `client-main` / `server-main`: synchronized onto that main thread. These are separate threads; an integrated server in a client process uses `server-main`.
 - Synchronized work has a 120-second deadline; the CLI waits for it. Queued work is cancellable, but once the game thread starts it, a timeout returns HTTP 504 with `executionState=running-result-unknown` — the code may still be running; do not blindly retry.
 - At most two executions run or wait at once; a third gets HTTP 503 `execution-busy`. Two never-ending async snippets therefore block every further run, since they hold their slots until they return; `uninstall` and `stop` are admitted separately and stay available.
 
@@ -77,7 +80,7 @@ One annotated `.java` source graph can be checked and compiled against the whole
 java -jar mcrepl.jar check Repl.java --minecraft=1.21.4   # fast single-version loop
 java -jar mcrepl.jar check Repl.java                      # full catalog proof
 java -jar mcrepl.jar build Repl.java                      # writes Repl.mcrepl beside the source
-java -jar mcrepl.jar run + Repl.mcrepl                    # lane from @ReplMode
+java -jar mcrepl.jar run + Repl.mcrepl                    # runs on the thread @ReplMode declares
 ```
 
 Read [references/universal-repls.md](references/universal-repls.md) before writing one.

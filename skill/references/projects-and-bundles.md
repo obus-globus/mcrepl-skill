@@ -26,12 +26,12 @@ Resources are opaque: never remapped or preprocessed, included in **every** targ
 Running a bundle:
 
 ```
-java -jar mcrepl.jar run <pid|+> Repl.mcrepl          # lane: --mode, else the entry class's @ReplMode, else async
+java -jar mcrepl.jar run <pid|+> Repl.mcrepl          # runs on the thread the entry class's @ReplMode declares (async if none)
 ```
 
 - Selection at run time uses only facts the game reports: exact version, loader family, side, runtime namespace, Java feature. No JDK, no mappings, no network needed — bundle execution is fully JRE-safe, so `.mcrepl` + `mcrepl.jar` is the complete distribution to another machine.
 - `run` on a bundle accepts only `--mode` and `--replace`; source options such as `--source-namespace` or `--minecraft` are rejected.
-- `uninstall` and `toggle` accept the same bundle path. Dropping files on the GUI (`java -jar mcrepl.jar` with no args) has click-like semantics: a new identity installs, a changed payload of the same identity updates, dropping the identical installed payload toggles it off. Drops have no `--mode`: they use `@ReplMode`, else a replaced generation's lane, else async.
+- `uninstall` and `toggle` accept the same bundle path. Dropping files on the GUI (`java -jar mcrepl.jar` with no args) has click-like semantics: a new identity installs, a changed payload of the same identity updates, dropping the identical installed payload toggles it off. Drops run on the thread `@ReplMode` declares; a replacing drop without it keeps the installed generation's mode, otherwise async.
 - Bundle execution waits up to 30 seconds for an attached JVM that is recognizably still starting; a timeout reports `target-not-ready` plus the last observed identity.
 
 ## prepare — compile without executing

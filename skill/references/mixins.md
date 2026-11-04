@@ -55,8 +55,8 @@ Installing hooks — or merely declaring `public static Object uninstall(Map<Str
 - `run` on an installed identity is an error, never a toggle. Use:
   - `toggle <pid|+> X.mcrepl|X.java` — uninstalls if present, else normal run; toggling an installed artifact reads only its entry identity (no compile/remap/upload).
   - `uninstall <pid|+> <entry-class|X.java|X.mcrepl>` — removes hooks (retransform back), severs call sites, then runs the payload's `uninstall` in its stored execution mode.
-  - `run ... --replace` — serialized generation replacement; without `--mode` or `@ReplMode` it keeps the installed generation's lane; failures during compile/selection leave the old install untouched; no rollback-to-old once removal happened.
+  - `run ... --replace` — serialized generation replacement; the new generation runs on the thread its `@ReplMode` declares (an explicit `--mode` still overrides it; with neither, the installed generation's mode is kept); failures during compile/selection leave the old install untouched; no rollback-to-old once removal happened.
 - `uninstall` cleanup owns payload-specific teardown: stopping worker threads, releasing GPU resources, unregistering anything registered outside mcREPL's management.
 - `stop <pid|+>` uninstalls all resident REPLs in reverse commit order, verifies restoration, returns the ledger, and closes the endpoint.
-- Cleanup has a 120 s deadline in its stored lane (async cleanup runs on a separate executor). A timeout after cleanup started reports `cleanup-running-result-unknown` (async) or `running-result-unknown` (main lane); treat it like any unknown result and check `installed` before retrying.
+- Cleanup has a 120 s deadline in its stored execution mode (async cleanup runs on a separate executor). A timeout after cleanup started reports `cleanup-running-result-unknown` (async) or `running-result-unknown` (main thread); treat it like any unknown result and check `installed` before retrying.
 - Attaching a different `mcrepl.jar` version replaces the core and uninstalls every resident REPL the same way (see SKILL.md).

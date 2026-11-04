@@ -20,7 +20,7 @@ Class unloading is GC-driven; anything you register globally (event buses, trans
 
 ## The server is authoritative
 
-Client-side mutations (abilities, position, inventory) send no packets and can be reverted by the next server sync — e.g. flight enabled locally lasts until the next abilities update. That's often exactly what you want for a debug probe; it is not a persistence mechanism. For world changes in singleplayer, run on `--mode=server-main` (the integrated server lane) instead of mutating from the client thread.
+Client-side mutations (abilities, position, inventory) send no packets and can be reverted by the next server sync — e.g. flight enabled locally lasts until the next abilities update. That's often exactly what you want for a debug probe; it is not a persistence mechanism. For world changes in singleplayer, declare `@ReplMode("server-main")` (the integrated server thread) instead of mutating from the client thread.
 
 ## An open options screen writes stale values back
 
@@ -53,4 +53,4 @@ Modern Forge/NeoForge load Minecraft and mods through securejarhandler `union:` 
 
 ## Old-version thread marshaling
 
-Don't hand-marshal between threads with era-specific helpers (`Minecraft.addScheduledTask` doesn't exist in 1.7.10; the server has no equivalent there at all). mcREPL's `--mode=client-main` / `--mode=server-main` lanes work uniformly across the whole range — pick the right lane per submission instead.
+Don't hand-marshal between threads with era-specific helpers (`Minecraft.addScheduledTask` doesn't exist in 1.7.10; the server has no equivalent there at all). mcREPL's `client-main` / `server-main` execution modes work uniformly across the whole range — declare the right one with `@ReplMode` on each REPL instead.
