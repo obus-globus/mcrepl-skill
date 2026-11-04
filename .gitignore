@@ -1,2 +1,8 @@
-dist/
-
+/dist/
+/skill/mcrepl.jar
+/skill/licenses/
+*.mcrepl
+/.idea/
+/.vscode/
+.DS_Store
+Thumbs.db
