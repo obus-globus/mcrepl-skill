@@ -1,6 +1,6 @@
 # Post-load hooks (mcREPL Mixins) and the resident lifecycle
 
-Use these to reversibly change already-loaded game classes. The API lives in `dev.mcrepl.api.mixin` and is a deliberately small, post-classload-safe subset — familiar Sponge Mixin names where semantics match, but **not** Sponge-compatible. All transformations are schema-neutral (method bodies only) and fully reversible: uninstall retransforms targets back and verifies no bridge calls remain.
+Use these to reversibly change already-loaded game classes. The API lives in `dev.mcrepl.api.mixin` and is a deliberately small, post-classload-safe subset — familiar Sponge Mixin names where semantics match, without Sponge compatibility. All transformations are schema-neutral (method bodies only) and fully reversible: uninstall retransforms targets back and verifies no bridge calls remain.
 
 Using mixins opts the submission into class retransformation, which needs `Instrumentation`. If the target lacks a needed capability, the CLI attaches its own agent automatically: a mod-only core of the same version just gains `Instrumentation`; a core of a different or unknown version is replaced, which uninstalls its resident REPLs (the CLI warns first). The runtime advertises Mixin API 7; a payload needs 7 only for a static `@Inject` target or a selector that matches both an instance and a static method.
 
@@ -37,7 +37,7 @@ Handler rules:
 
 Failure reports name the installation identity and hook signature. A call site whose installation is gone (e.g. a frame still running during uninstall) skips an inject, keeps the original value for `@ModifyReturn`, and throws for `@Replace`/`@Redirect`.
 
-Not yet implemented (spec'd, don't rely on): `@ModifyArg`, `@ModifyConstant`, `@Inject` before/after a selected operation or into constructors, automatic access adaptation to non-public members. Omitted by design: `@Shadow`, `@Unique`, cancellable callbacks, local-variable capture, configs/refmaps/priorities, raw `byte[]` transformers.
+Not yet implemented: `@ModifyArg`, `@ModifyConstant`, `@Inject` before/after a selected operation or into constructors, automatic access adaptation to non-public members. Omitted by design: `@Shadow`, `@Unique`, cancellable callbacks, local-variable capture, configs/refmaps/priorities, raw `byte[]` transformers.
 
 Standard workarounds: cancellation → `@Replace` with a conditional body. Extra state on game objects → schema changes are impossible, so use a payload-owned **subclass** of the game type and `@Redirect` the `NEW`/factory site to construct it (fields stay ordinary, calls stay virtual), or an external `WeakHashMap` keyed by the game object.
 
@@ -52,7 +52,7 @@ Overlapping non-additive operations (replace/redirect/return on the same instruc
 Installing hooks — or merely declaring `public static Object uninstall(Map<String, Object> context)` — makes the REPL resident: its submission classloader is retained and the installation is recorded under the **entry class binary name**.
 
 - Two unrelated resident REPLs need different entry class names.
-- `run` on an installed identity is an error, never a toggle. Use:
+- `run` on an installed identity is an error rather than a toggle. Use:
   - `toggle <pid|+> X.mcrepl|X.java` — uninstalls if present, else normal run; toggling an installed artifact reads only its entry identity (no compile/remap/upload).
   - `uninstall <pid|+> <entry-class|X.java|X.mcrepl>` — removes hooks (retransform back), severs call sites, then runs the payload's `uninstall` in its stored execution mode.
   - `run ... --replace` — serialized generation replacement; the new generation runs on the thread its `@ReplMode` declares (an explicit `--mode` still overrides it; with neither, the installed generation's mode is kept); failures during compile/selection leave the old install untouched; no rollback-to-old once removal happened.

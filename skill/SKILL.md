@@ -17,7 +17,7 @@ java -jar mcrepl.jar attach +              # attach; same version joins, a diffe
 java -jar mcrepl.jar run + Probe.java --source-namespace=mojmap
 ```
 
-`+` resolves only when exactly one candidate exists (commands other than `attach` first look for a single process with a live mcREPL endpoint); otherwise pass the PID. Every command accepts `help <command>` or `<command> --help`.
+`+` resolves only when exactly one candidate exists (commands other than `attach` first look for a single process with a live mcREPL endpoint); otherwise pass the PID. `java -jar mcrepl.jar help <command>` (or `<command> --help`) prints a command's options.
 
 Attaching a `mcrepl.jar` of a different version (newer or older) than the one already running replaces the running core: its resident REPLs are uninstalled and their hooks restored, and the attach output and `info` report `replacedCore {previousVersion, removedRepls}`. Re-attaching the same version is harmless.
 
@@ -36,7 +36,7 @@ public class Probe {
 }
 ```
 
-- Entry is `run()` or `run(java.util.Map<String, Object> context)`. The returned value is reported back as `String.valueOf(result)` — put your findings in the return value; do not rely on stdout.
+- Entry is `run()` or `run(java.util.Map<String, Object> context)`. The returned value is reported back as `String.valueOf(result)` — put your findings in the return value; that is what the CLI reports.
 - Context keys: `instrumentation`, `mixins`, `activationModes`, `runtime`, `executionMode`.
 - With the default `--source-namespace=runtime`, compilation uses the target's real game + mod classpath, so you can import installed mod APIs directly (jar-in-jar contents excepted). Mapped namespaces (`mojmap`, `yarn`, `mcp`, `feather`) compile against Minecraft classes only. `--classpath=<paths>` adds extra entries (OS path separator) in either case.
 - `info <pid|+>` prints the detected version/loader/side/namespace/capabilities and the core `version` as JSON — check it when unsure what you attached to.
@@ -61,7 +61,7 @@ The default `runtime` means "names exactly as they exist in the running JVM" —
 - `--mode=<mode>` on a single command overrides the annotation for that run — handy for a throwaway probe or for trying a REPL on another thread once.
 - `async`: off-thread, with no deadline.
 - `client-main` / `server-main`: synchronized onto that main thread. These are separate threads; an integrated server in a client process uses `server-main`.
-- Synchronized work has a 120-second deadline; the CLI waits for it. Queued work is cancellable, but once the game thread starts it, a timeout returns HTTP 504 with `executionState=running-result-unknown` — the code may still be running; do not blindly retry.
+- Synchronized work has a 120-second deadline; the CLI waits for it. Queued work is cancellable, but once the game thread starts it, a timeout returns HTTP 504 with `executionState=running-result-unknown` — the code may still be running; check state before retrying.
 - At most two executions run or wait at once; a third gets HTTP 503 `execution-busy`. Two never-ending async snippets therefore block every further run, since they hold their slots until they return; `uninstall` and `stop` are admitted separately and stay available.
 
 ## Resident REPLs and lifecycle
@@ -93,6 +93,6 @@ Read only what the task needs:
 - [references/mixins.md](references/mixins.md) — persistent, reversible hooks into loaded game classes: `@Inject`/`@Replace`/`@Redirect`/`@ModifyReturn`, `Mixins.install`, resident lifecycle details, uninstall semantics.
 - [references/projects-and-bundles.md](references/projects-and-bundles.md) — multi-file REPLs (`<entry>/src` + `<entry>/resources` sidecars), the `.mcrepl` bundle format, distribution, `prepare`.
 - [references/mappings.md](references/mappings.md) — the namespace/mapping graph model, provider coverage, cache/offline behavior, diagnosing mapping and identity failures.
-- [references/gotchas.md](references/gotchas.md) — runtime footguns: reflection strings, retransformation limits, loader event buses, GTNH/lwjgl3ify, server authority, upgrading the attached JAR. Skim this before writing anything nontrivial.
+- [references/gotchas.md](references/gotchas.md) — runtime footguns: reflection strings, retransformation limits, loader event buses, GTNH/lwjgl3ify, server authority, upgrading the attached JAR. Read this before writing anything nontrivial.
 - [examples/EnableFlight.java](examples/EnableFlight.java) — complete minimal universal REPL (three `@Ver` era branches).
 - [examples/Fullbright.java](examples/Fullbright.java) — complete mixin REPL (per-era `@Redirect`/`@ModifyReturn` hook classes).

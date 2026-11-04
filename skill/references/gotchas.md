@@ -1,6 +1,6 @@
 # Runtime gotchas
 
-Traps that have bitten real sessions. Skim before writing anything nontrivial.
+Runtime behavior to account for before writing anything nontrivial.
 
 ## Reflection lookups need runtime names
 
@@ -32,7 +32,7 @@ A synchronized submission that exceeds its 120 s deadline after the game thread 
 
 ## Attaching a different mcrepl.jar replaces the running core
 
-Since 0.4.8, `attach` with a different version (newer or older) than the core already in the game — agent- or mod-started, even 0.4.7 or earlier — replaces it without a restart. The old core is stopped first, which **uninstalls all its resident REPLs** (hooks restored, `uninstall` cleanup run); the attach output and `info` list them under `replacedCore.removedRepls`. Re-run any you still need. Re-attaching the same version only joins. A submission that needs a capability the target lacks can trigger this replacement automatically; the CLI warns which REPLs it removes.
+Since 0.4.8, `attach` with a different version (newer or older) than the core already in the game — agent- or mod-started, even 0.4.7 or earlier — replaces it without a restart. The old core is stopped first, which uninstalls all its resident REPLs (hooks restored, `uninstall` cleanup run); the attach output and `info` list them under `replacedCore.removedRepls`. Re-run any you still need. Re-attaching the same version only joins. A submission that needs a capability the target lacks can trigger this replacement automatically; the CLI warns which REPLs it removes.
 
 Since 0.4.9, `attach` hands the game an immutable copy of the jar from the per-user cache (the attach output prints `copy=`), so replacing or rebuilding `mcrepl.jar` while a game runs is safe. A core attached by 0.4.8 or earlier keeps reading the original file: overwriting it in place makes that core's later stop or replacement fail (`IllegalAccessError` in the game log, core stuck in `stopping`) until the game restarts. Only replace such a jar while its game is closed.
 
@@ -46,11 +46,11 @@ Modern Forge/NeoForge load Minecraft and mods through securejarhandler `union:` 
 
 ## GTNH / lwjgl3ify (1.7.10 modernized packs)
 
-- lwjgl3ify redirects mod bytecode from `org.lwjgl` (LWJGL2) to its `org.lwjglx` shims — but **submitted snippet bytecode bypasses that redirect**, so calling LWJGL2-only methods breaks at runtime. Avoid binding against `org.lwjgl` classes in snippets on such packs: use Minecraft's own wrappers, or write raw values directly (e.g. keycode literal `28` for Enter instead of `Keyboard.KEY_RETURN`; GL constants like `GL_DEPTH_TEST = 2929` are stable integers).
-- The system classloader is `RfbSystemClassLoader`, not the JDK app loader — treat classloader hierarchy as opaque, don't assume `URLClassLoader` shapes.
+- lwjgl3ify redirects mod bytecode from `org.lwjgl` (LWJGL2) to its `org.lwjglx` shims, and submitted snippet bytecode bypasses that redirect, so calling LWJGL2-only methods breaks at runtime. On such packs, use Minecraft's own wrappers instead of `org.lwjgl` classes, or write raw values directly (e.g. keycode literal `28` for Enter instead of `Keyboard.KEY_RETURN`; GL constants like `GL_DEPTH_TEST = 2929` are stable integers).
+- The system classloader is `RfbSystemClassLoader`, not the JDK app loader — treat the classloader hierarchy as opaque instead of assuming `URLClassLoader` shapes.
 - Hodgepodge nulls `ChunkProviderClient`'s chunk-listing field and redirects reads to the chunk map — iterate chunks via `provideChunk(cx, cz)` around the player rather than the flat list.
 - Coremods/mixins from the pack transform classes before mcREPL sees them; mcREPL hooks apply on top of the loader-transformed baseline (this is by design and usually what you want).
 
 ## Old-version thread marshaling
 
-Don't hand-marshal between threads with era-specific helpers (`Minecraft.addScheduledTask` doesn't exist in 1.7.10; the server has no equivalent there at all). mcREPL's `client-main` / `server-main` execution modes work uniformly across the whole range — declare the right one with `@ReplMode` on each REPL instead.
+Declare the thread with `@ReplMode` on each REPL: mcREPL's `client-main` / `server-main` execution modes work uniformly across the whole range, whereas era-specific marshaling helpers vary (`Minecraft.addScheduledTask` is absent in 1.7.10, and the server has no equivalent there at all).

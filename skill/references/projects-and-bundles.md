@@ -17,7 +17,7 @@ Discovery rules: deterministic traversal; symlinks not followed; duplicate norma
 - The chosen mapping namespace and Java release apply to the entire graph per target.
 - Submitted classes are forbidden inside JDK (`java`, `javax`, `jdk`, `sun`, `com.sun`), Minecraft (`net.minecraft`, `com.mojang`), loader (`net.fabricmc`, `net.minecraftforge`, `net.neoforged`, `cpw.mods.fml`), and mcREPL (`dev.mcrepl`) packages — use your own package.
 
-Resources are opaque: never remapped or preprocessed, included in **every** target variant. At runtime they are served by the retained submission classloader (`getResource`, `getResources`, `getResourceAsStream`). Carrying a resource does **not** register it with Minecraft's resource manager — a payload needing that must adapt it itself. Era-specific resources use distinct paths, with specialized Java picking the right path.
+Resources are opaque: carried byte-for-byte without remapping or preprocessing, and included in every target variant. At runtime they are served by the retained submission classloader (`getResource`, `getResources`, `getResourceAsStream`). Carrying a resource leaves Minecraft's resource manager untouched — a payload that needs it registered adapts it itself. Era-specific resources use distinct paths, with specialized Java picking the right path.
 
 ## .mcrepl bundles
 
@@ -37,9 +37,9 @@ java -jar mcrepl.jar run <pid|+> Repl.mcrepl          # runs on the thread the e
 ## prepare — compile without executing
 
 ```
-java -jar mcrepl.jar prepare <pid|+> Src.java --out=submission.zip [source options as for run]
+java -jar mcrepl.jar prepare <pid|+> Src.java --out=submission.zip [source options]
 ```
 
-Compiles and remaps for the attached target but sends nothing — the principal debugging/reproducibility command when you want to inspect what would be submitted. The archive holds only your compiled classes and resources; the preparation report (including the mapping profile) is printed as JSON. It still needs the attached target for identity.
+Source options match `run` (`--source-namespace`, `--minecraft`, `--classpath`, `--javac`, `--release`, `--class`, `--cache`, `--offline`, `--refresh`, `--verbose`); `--mode` and `--replace` apply only to execution. `prepare` compiles and remaps for the attached target but sends nothing — the principal debugging/reproducibility command when you want to inspect what would be submitted. The archive holds only your compiled classes and resources; the preparation report (including the mapping profile) is printed as JSON. It still needs the attached target for identity.
 
 For low-level precompiled work, `exec`/`exec-client`/`exec-server <pid|+> <class-or-archive> <binary-name> [method]` submit a raw `.class` or submission archive and allow a non-`run` entry method name.

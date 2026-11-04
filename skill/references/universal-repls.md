@@ -4,13 +4,13 @@ A universal REPL is one maintained `.java` source graph, specialized and compile
 
 ## Annotations (`dev.mcrepl.api`)
 
-`@ReplTarget`, `@SourceMapping`, and `@Ver` are source-retention only; the specializer recognizes them structurally and strips them before compilation, so they never become a game-side dependency. They may be imported or written fully qualified.
+`@ReplTarget`, `@SourceMapping`, and `@Ver` are source-retention only; the specializer recognizes them structurally and strips them before compilation, so they add no game-side dependency. They may be imported or written fully qualified.
 
 **`@ReplTarget`** — entry class only, required for universal use:
 
 ```java
 @ReplTarget(
-    versions = "[1.7.10,26.3]",      // required, must be a CLOSED range
+    versions = "[1.7.10,26.3]",      // required; a closed range
     loaders = "*",                    // or {"vanilla","fabric","legacy-fabric","forge","neoforge"}
     sides = "client",                 // default {"client","server"}
     defaultMapping = "feather")       // optional fallback source namespace
@@ -24,7 +24,7 @@ The catalog expands this to exact `(version, loader, side, runtime-namespace)` t
 
 **`@Ver`** — on fields, methods, constructors, and type declarations (including top-level sidecar types; Java forbids annotations on initializer blocks). Attributes: `value` or `versions` (range), `loaders`, `sides`; open bounds fine. Non-matching members are removed for that target, matching ones retained with the annotation stripped.
 
-Range syntax: `"[1.7.10,26.2]"` inclusive range, `"1.14.4"` exact, `"[1.21.2,]"` / `"[,1.12.2]"` open-ended.
+Range syntax: `"[1.7.10,26.3]"` inclusive range, `"1.14.4"` exact, `"[1.21.2,]"` / `"[,1.12.2]"` open-ended.
 
 ## The `$suffix` variant convention
 
@@ -51,7 +51,7 @@ java -jar mcrepl.jar build Repl.java                      # same proof + write .
 java -jar mcrepl.jar run <pid|+> Repl.mcrepl              # runs on the thread @ReplMode declares
 ```
 
-- `check`/`build` never launch Minecraft. They take no `--source-namespace` (the annotations choose it), and a `runtime` mapping is rejected because it is attached-only. Only `check` accepts `--minecraft`; `build` accepts `--out`.
+- `check`/`build` run without launching Minecraft. They take no `--source-namespace` (the annotations choose it), and a `runtime` mapping is rejected because it is attached-only. Only `check` accepts `--minecraft`; `build` accepts `--out`.
 - The catalog holds 218 version/loader combinations (76 Vanilla, 48 Fabric, 16 Legacy Fabric, 55 Forge, 23 NeoForge); client and dedicated server are distinct compile targets (436 max). A warm-cache full check takes seconds to low minutes. First run needs network to populate the mapping cache; afterwards `--offline` works.
 - Running an annotated entry `.java` directly against an attached instance specializes the graph for that exact instance and uses its declared mapping automatically; a conflicting explicit `--source-namespace`/`--minecraft` is rejected, a matching one is accepted.
 - Iterate boundary-first: get one version green, then widen the range and let `check` failures tell you exactly where the next API break is.

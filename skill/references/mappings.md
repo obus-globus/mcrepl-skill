@@ -2,7 +2,7 @@
 
 ## Model
 
-Namespaces are exact identifiers, composed as a directed weighted graph — never heuristic. Source namespaces you write in: `mojmap`, `yarn`, `mcp`, `feather`, `runtime` (identity — code already targets the running names; the default). Runtime namespaces code lands in: side-scoped Mojang-obfuscated, Fabric `intermediary`, Forge SRG generations, or `mojmap` itself (Forge ≥1.20.6, NeoForge ≥1.20.2, unobfuscated 26.1+).
+Namespaces are exact identifiers, composed as a directed weighted graph with no heuristic matching. Source namespaces you write in: `mojmap`, `yarn`, `mcp`, `feather`, `runtime` (identity — code already targets the running names; the default). Runtime namespaces code lands in: side-scoped Mojang-obfuscated, Fabric `intermediary`, Forge SRG generations, or `mojmap` itself (Forge ≥1.20.6, NeoForge ≥1.20.2, unobfuscated 26.1+).
 
 Preparation picks a deterministic shortest path, e.g. `MCP → SRG → official`, `Feather → Calamus → official → Intermediary`, `Mojmap → official → Intermediary`, then materializes only the selected edges with checksum validation. Mappings are not restricted by loader convention: MCP source can target Fabric, Yarn source can target Vanilla, Forge, or NeoForge (e.g. Yarn 1.21.4 on NeoForge 1.21.4), whenever an exact graph exists. When there is no route, the loader's own provider says which namespaces it accepts. Verbose compilation reports `graphPath`, `graphCost`, and per-edge providers; identity profiles report zero mapping steps.
 
@@ -23,12 +23,12 @@ Caveats: mapped compile classpaths expose Minecraft classes only — Fabric API,
 
 ## Cache and offline
 
-Artifacts (game JARs, mappings, generated named compile JARs) download on demand into the platform user cache — they are never inside `mcrepl.jar`. Control with `--cache=<dir>` or `-Dmcrepl.cache=<dir>`, `--offline` (forbid downloads; works once the exact artifacts are cached), `--refresh` (refresh provider references; conflicts with `--offline`). A corrupted cache object is treated as a miss and re-downloaded.
+Artifacts (game JARs, mappings, generated named compile JARs) download on demand into the platform user cache; `mcrepl.jar` ships none of them. Control with `--cache=<dir>` or `-Dmcrepl.cache=<dir>`, `--offline` (forbid downloads; works once the exact artifacts are cached), `--refresh` (refresh provider references; conflicts with `--offline`). A corrupted cache object is treated as a miss and re-downloaded.
 
 `mappings status [--minecraft=<v>] [--loader=<l>]` is read-only JSON: the pinned catalog, the dynamic Vanilla policy, and per-version availability/certification — use it to answer "can I compile friendly-name source for this target?" without attaching.
 
-## Rules that bite
+## Rules
 
-- **Reflection strings are never remapped.** The remapper rewrites bytecode references only. `Class.forName`, `getDeclaredField("...")`, mixin-style string selectors in *arbitrary* strings, and resource-name lookups keep the literal you wrote — which must therefore be the **runtime** name (SRG `field_…`/`func_…` on old Forge, obfuscated on old Vanilla). Direct typed calls in the same file are remapped fine.
+- Reflection strings stay as written. The remapper rewrites bytecode references only. `Class.forName`, `getDeclaredField("...")`, mixin-style string selectors in *arbitrary* strings, and resource-name lookups keep the literal you wrote — so write the runtime name there (SRG `field_…`/`func_…` on old Forge, obfuscated on old Vanilla). Direct typed calls in the same file are remapped fine.
 - Exact identity is fail-closed: mapped source needs the target's exact version and runtime namespace. `--minecraft=<exact>` is the only override and must agree with any reported version. Vanilla providers prove it against official artifact hashes; Forge accepts it when the runtime namespace proves the SRG generation; Fabric, Legacy Fabric, and NeoForge need the loader-reported version, so `--minecraft` can only confirm it there.
 - Errors carry the underlying message (no stage label); per-target `check`/`build` failures are prefixed with the target selector.
