@@ -1,6 +1,6 @@
 ---
 name: mcrepl
-description: Attach to a running Minecraft Java Edition client or server (1.7.10 through 26.3, Vanilla/Fabric/Legacy Fabric/Forge/NeoForge) and execute Java code inside it using the bundled mcREPL CLI. Use when asked to control, inspect, or debug a live Minecraft instance; run or hot-patch Java snippets in a running game; write universal REPLs that work across many Minecraft versions; install reversible mixin-style hooks into loaded game classes; or build distributable .mcrepl bundles.
+description: Attach to a running Minecraft Java Edition client or server (1.7.10 through 26.4.1, Vanilla/Fabric/Legacy Fabric/Forge/NeoForge) and execute Java code inside it using the bundled mcREPL CLI. Use when asked to control, inspect, or debug a live Minecraft instance; run or hot-patch Java snippets in a running game; write universal REPLs that work across many Minecraft versions; install reversible mixin-style hooks into loaded game classes; or build distributable .mcrepl bundles.
 ---
 
 # mcREPL
@@ -76,7 +76,7 @@ A submission becomes *resident* (kept installed, retained classloader) when it i
 
 ## Universal (multi-version) REPLs
 
-One annotated `.java` source graph can be checked and compiled against the whole built-in catalog (218 version/loader combinations, client and server separately: 436 targets) without launching Minecraft, then packaged as a `.mcrepl` bundle that runs anywhere with a JRE:
+One annotated `.java` source graph can be checked and compiled against the whole built-in catalog (226 version/loader combinations, client and server separately: 452 targets) without launching Minecraft, then packaged as a `.mcrepl` bundle that runs anywhere with a JRE:
 
 ```
 java -jar mcrepl.jar check Repl.java --minecraft=1.21.4   # fast single-version loop
