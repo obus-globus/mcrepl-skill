@@ -45,8 +45,9 @@ named `mcrepl`, for example `~/.claude/skills/mcrepl`.
   ignored by git.
 
 `scripts/build.ps1` pins the mcREPL version and its jar's SHA-256 and packages the skill.
-`.github/workflows/release.yml` builds the package on every `v*` tag and attaches it to a GitHub
-release.
+`.github/workflows/check.yml` builds the package for every pull request and compiles the examples with
+the bundled jar. `.github/workflows/release.yml` builds the package on every `v*` tag and attaches it
+to a GitHub release.
 
 ## Build
 
