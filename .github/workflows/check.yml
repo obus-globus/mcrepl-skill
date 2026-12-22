@@ -1,0 +1,34 @@
+name: Check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Build the skill package
+        shell: pwsh
+        run: ./scripts/build.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mcrepl-skill
+          path: dist/mcrepl.skill
+      # These releases reach every @Ver branch of the examples.
+      - name: Compile the examples with the bundled mcREPL
+        run: |
+          for example in skill/examples/*.java; do
+            for minecraft in 1.7.10 1.13.2 1.14.3 1.16.5 1.21.1 26.3; do
+              java -jar skill/mcrepl.jar check "$example" --minecraft="$minecraft"
+            done
+          done
