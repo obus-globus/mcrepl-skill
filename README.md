@@ -2,7 +2,7 @@
 
 An agent skill that teaches Claude to use [mcREPL](https://github.com/obus-globus/mcrepl): attach
 to a running Minecraft Java Edition client or server and run Java code inside it. mcREPL covers
-1.7.10 through 26.3 on Vanilla, Fabric, Legacy Fabric, Forge, and NeoForge.
+1.7.10 through 26.4.1 on Vanilla, Fabric, Legacy Fabric, Forge, and NeoForge.
 
 With the skill installed, Claude can:
 
@@ -17,7 +17,7 @@ The skill bundles `mcrepl.jar`, so nothing else needs downloading.
 
 Download `mcrepl.skill` from the
 [latest release](https://github.com/obus-globus/mcrepl-skill/releases) and install it as a skill.
-Each release is tagged with the mcREPL version it bundles, for example `v0.4.10`.
+Each release is tagged with the mcREPL version it bundles, for example `v0.4.11`.
 
 To install from a checkout instead, run the build script below. It fills `skill/` and writes
 `dist/mcrepl.skill`. Install that package, or use the `skill/` folder directly as a skill directory

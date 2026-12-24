@@ -28,7 +28,7 @@ jobs:
       - name: Compile the examples with the bundled mcREPL
         run: |
           for example in skill/examples/*.java; do
-            for minecraft in 1.7.10 1.13.2 1.14.3 1.16.5 1.21.1 26.3; do
+            for minecraft in 1.7.10 1.13.2 1.14.3 1.16.5 1.21.1 26.4.1; do
               java -jar skill/mcrepl.jar check "$example" --minecraft="$minecraft"
             done
           done
